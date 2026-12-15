@@ -274,6 +274,11 @@
     + Neuen Termin erstellen
 </button>
 
+<button id="vergangeneTermineButton"
+        onclick="vergangeneTermineUmschalten()">
+    🕒 Vergangene Termine anzeigen
+</button>
+
     <label for="trainerTermin">Termin auswählen:</label>
     <select id="trainerTermin"></select>
 
@@ -497,7 +502,18 @@ async function termineLaden() {
         const liste = document.getElementById("terminListe");
         liste.innerHTML = "";
 
-        termine.forEach(termin => {
+const heute = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Europe/Zurich"
+});
+
+const zukuenftigeTermine = termine
+    .filter(termin => termin.datum >= heute)
+    .sort((a, b) =>
+        a.datum.localeCompare(b.datum) ||
+        a.uhrzeit.localeCompare(b.uhrzeit)
+    );
+
+zukuenftigeTermine.forEach(termin => {
             const element = document.createElement("div");
             element.className = "termin";
 
@@ -822,6 +838,18 @@ async function trainerTeilnehmerLaden() {
         "Abgemeldet (" + abgemeldet + ")";
 }
 
+let vergangeneTermineAnzeigen = false;
+
+function vergangeneTermineUmschalten() {
+    vergangeneTermineAnzeigen = !vergangeneTermineAnzeigen;
+
+    document.getElementById("vergangeneTermineButton").textContent =
+        vergangeneTermineAnzeigen
+            ? "🕒 Vergangene Termine ausblenden"
+            : "🕒 Vergangene Termine anzeigen";
+
+    trainerTermineLaden();
+}
 
 async function trainerTermineLaden() {
     const { data, error } = await supabaseClient
@@ -838,7 +866,15 @@ async function trainerTermineLaden() {
     const auswahl = document.getElementById("trainerTermin");
     auswahl.innerHTML = "";
 
-    data.forEach(termin => {
+const heute = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Europe/Zurich"
+});
+
+const sichtbareTermine = data.filter(termin =>
+    vergangeneTermineAnzeigen || termin.datum >= heute
+);
+
+sichtbareTermine.forEach(termin => {
         const option = document.createElement("option");
 
         option.value = termin.id;
