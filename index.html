@@ -308,6 +308,22 @@
         <input type="text" id="formularOrt"
                placeholder="z. B. Meilen" required>
 
+               <div id="wiederholungBereich">
+
+    <label>Wiederholung</label>
+    <select id="formularWiederholung"
+            onchange="wiederholungAnzeigen()">
+        <option value="0">Keine Wiederholung</option>
+        <option value="7">Jede Woche</option>
+    </select>
+
+    <div id="wiederholungEnde" style="display:none;">
+        <label>Wiederholen bis (inklusive)</label>
+        <input type="date" id="formularEnddatum">
+    </div>
+
+</div>
+
         <button type="button" onclick="formularSchliessen()">
             Abbrechen
         </button>
@@ -994,9 +1010,27 @@ async function loginPruefen() {
 
 let bearbeitungsId = null;
 
+function wiederholungAnzeigen() {
+    const wiederholung =
+        document.getElementById("formularWiederholung").value;
+
+    const aktiv = wiederholung !== "0";
+
+    document.getElementById("wiederholungEnde").style.display =
+        aktiv ? "block" : "none";
+
+    document.getElementById("formularEnddatum").required = aktiv;
+}
+
 function terminErstellen() {
 
     bearbeitungsId = null;
+
+document.getElementById("wiederholungBereich").style.display = "block";
+document.getElementById("formularWiederholung").value = "0";
+document.getElementById("formularEnddatum").value = "";
+
+wiederholungAnzeigen();
 
     document.getElementById("formularTitel").textContent =
         "Neuen Termin erstellen";
@@ -1025,24 +1059,91 @@ async function terminSpeichern(event) {
     };
 
     const wirdBearbeitet = bearbeitungsId !== null;
-
     let ergebnis;
+    let anzahl = 0;
+    let uebersprungen = 0;
 
     if (wirdBearbeitet) {
+
         ergebnis = await supabaseClient
             .from("termine")
             .update(termin)
             .eq("id", bearbeitungsId)
             .select();
+
     } else {
+
+        const wiederholung = Number(
+            document.getElementById("formularWiederholung").value
+        );
+
+        const enddatum = wiederholung === 0
+            ? termin.datum
+            : document.getElementById("formularEnddatum").value;
+
+        if (!enddatum || enddatum < termin.datum) {
+            alert("Bitte ein gültiges Enddatum auswählen.");
+            return;
+        }
+
+        const { data: vorhandeneTermine, error } =
+            await supabaseClient
+                .from("termine")
+                .select("*")
+                .gte("datum", termin.datum)
+                .lte("datum", enddatum);
+
+        if (error) {
+            alert("Fehler beim Prüfen der Termine.");
+            return;
+        }
+
+        const neueTermine = [];
+        const datum = new Date(termin.datum + "T12:00:00Z");
+
+        while (datum.toISOString().slice(0, 10) <= enddatum) {
+
+            const aktuellesDatum =
+                datum.toISOString().slice(0, 10);
+
+            const existiert = vorhandeneTermine.some(t =>
+                t.datum === aktuellesDatum &&
+                t.typ === termin.typ &&
+                t.uhrzeit.slice(0, 5) === termin.uhrzeit.slice(0, 5) &&
+                t.ort.trim().toLowerCase() === termin.ort.toLowerCase()
+            );
+
+            if (!existiert) {
+                neueTermine.push({
+                    ...termin,
+                    datum: aktuellesDatum
+                });
+            } else {
+                uebersprungen++;
+            }
+
+            if (wiederholung === 0) break;
+
+            datum.setUTCDate(
+                datum.getUTCDate() + wiederholung
+            );
+        }
+
+        anzahl = neueTermine.length;
+
+        if (anzahl === 0) {
+            alert("Alle ausgewählten Termine existieren bereits.");
+            return;
+        }
+
         ergebnis = await supabaseClient
             .from("termine")
-            .insert(termin)
+            .insert(neueTermine)
             .select();
     }
 
     if (ergebnis.error || !ergebnis.data?.length) {
-        alert("Termin konnte nicht gespeichert werden.");
+        alert("Termine konnten nicht gespeichert werden.");
         return;
     }
 
@@ -1050,9 +1151,14 @@ async function terminSpeichern(event) {
     await termineLaden();
     startseiteAnzeigen();
 
-    alert(wirdBearbeitet
-        ? "Termin erfolgreich geändert!"
-        : "Termin erfolgreich erstellt!");
+    if (wirdBearbeitet) {
+        alert("Termin erfolgreich geändert!");
+    } else {
+        alert(
+            anzahl + " Termin(e) erfolgreich erstellt!\n" +
+            uebersprungen + " bestehende Termine übersprungen."
+        );
+    }
 }
 
 function terminBearbeiten() {
@@ -1066,6 +1172,12 @@ function terminBearbeiten() {
     }
 
     bearbeitungsId = termin.id;
+
+    document.getElementById("wiederholungBereich").style.display = "none";
+document.getElementById("formularWiederholung").value = "0";
+document.getElementById("formularEnddatum").value = "";
+
+wiederholungAnzeigen();
 
     document.getElementById("formularTitel").textContent =
     "Termin bearbeiten";
