@@ -1,0 +1,864 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SG Züri-Obersee</title>
+    
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    const SUPABASE_URL =
+        "https://cedtujfvmwrllrrjnyic.supabase.co";
+
+    const SUPABASE_KEY =
+        "sb_publishable_JAycqPdfP21ozAhhevQrvQ_baXZk1fG";
+
+    const supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+</script>
+
+
+
+    <style>
+        .logout {
+    background-color: #e609cc;
+    color: white;
+    padding: 10px 20px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+}
+
+.logout:hover {
+    background-color: #b904a7;
+}
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 400px;
+            margin: 30px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+            text-align: center;
+        }
+
+        .karte {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 0 15px lightgray;
+        }
+
+        img {
+            width: 180px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .termin {
+            background: #f5f5f5;
+            padding: 15px;
+            margin: 12px 0;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .termin:hover {
+            background: #eeeeee;
+        }
+
+        .termin h3 {
+            margin: 0 0 8px;
+        }
+
+        .termin p {
+            margin: 5px 0;
+        }
+
+        .zurueck {
+            background: #dddddd;
+            width: 100%;
+        }
+
+        .teilnahme {
+            background: green;
+            color: white;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        #status {
+            font-weight: bold;
+        }
+
+        #grundBereich {
+            display: none;
+            margin-top: 20px;
+        }
+
+        textarea {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid lightgray;
+            font-family: Arial, sans-serif;
+        }
+
+        .liste {
+            text-align: left;
+            margin-top: 25px;
+        }
+
+        .spieler {
+            background: #f5f5f5;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .dabei {
+            border-left: 5px solid green;
+        }
+
+        .abgemeldet {
+            border-left: 5px solid red;
+        }
+
+        .grund {
+            color: gray;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+        
+        #loginBereich input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px;
+    margin: 12px 0;
+    border: 1px solid lightgray;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+#loginBereich button {
+    width: 100%;
+    background-color: #e609cc;
+    color: white;
+    margin-top: 10px;
+}
+
+#loginBereich button:hover {
+    background-color: #b904a7;
+}
+#trainerTermin {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    margin-bottom: 15px;
+    font-size: 16px;
+    border: 1px solid lightgray;
+    border-radius: 8px;
+    background-color: white;
+    box-sizing: border-box;
+}
+    </style>
+</head>
+
+<body>
+
+<div id="loginBereich" class="karte">
+
+<img src="logo.webp" alt="Vereinslogo"
+     style="width: 120px; margin-bottom: 15px;">   
+    <h1>SG Züri-Obersee</h1>
+    <h2>Login</h2>
+
+    <input
+        type="email"
+        id="email"
+        placeholder="E-Mail-Adresse"
+    >
+
+    <input
+        type="password"
+        id="passwort"
+        placeholder="Passwort"
+    >
+
+    <button onclick="anmelden()">
+        Anmelden
+    </button>
+
+    <p id="loginMeldung"></p>
+
+</div>
+
+<div class="karte" id="appBereich" style="display:none;">
+
+
+    <img src="logo.webp" alt="SG Züri-Obersee Logo">
+    <h1>SG Züri-Obersee</h1>
+    
+<button class="logout" onclick="ausloggen()">
+    Abmelden
+</button>
+
+
+<div id="trainerBereich" style="display:none;">
+
+    <h2>Trainerübersicht</h2>
+
+    <label for="trainerTermin">Termin auswählen:</label>
+    <select id="trainerTermin"></select>
+
+    <h2 id="trainerTitel"></h2>
+    <p id="trainerDatum"></p>
+    <p id="trainerOrt"></p>
+
+    <h2>Teilnehmerübersicht</h2>
+
+    <h3 id="trainerDabeiTitel" style="color:green;">
+        Dabei (0)
+    </h3>
+    <div id="trainerDabeiListe"></div>
+
+    <h3 id="trainerAbgemeldetTitel" style="color:red;">
+        Abgemeldet (0)
+    </h3>
+    <div id="trainerAbgemeldetListe"></div>
+
+</div>
+
+
+    <div id="terminUebersicht">
+        <h2>Trainings & Matches</h2>
+        <div id="terminListe"></div>
+    </div>
+
+    <div id="terminDetails" style="display:none;">
+        <button class="zurueck" onclick="zurueck()">
+            ← Zurück zu den Terminen
+        </button>
+
+        <h2 id="terminTitel"></h2>
+        <p id="terminDatum"></p>
+        <p id="terminOrt"></p>
+
+        <button id="teilnahmeButton"
+                class="teilnahme"
+                onclick="teilnahmeAendern()">
+            Ich komme
+        </button>
+
+        <p id="status">Du bist angemeldet</p>
+
+        <div id="grundBereich">
+            <p>Warum kommst du nicht? (freiwillig)</p>
+            <textarea id="grund" rows="3"
+                oninput="grundAendern()"
+                placeholder="z. B. krank, Ferien, Schule ...">
+            </textarea>
+        </div>
+
+        <div class="liste">
+            <h2>Teilnehmerliste</h2>
+
+            <h3 id="dabeiTitel"></h3>
+            <div id="dabeiListe"></div>
+
+            <h3 id="abgemeldetTitel"></h3>
+            <div id="abgemeldetListe"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    
+let termine = [];
+
+
+    let spieler = [];
+
+
+async function spielerLaden(terminId) {
+    const { data: { user }, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !user) {
+        console.error("Nicht angemeldet");
+        return;
+    }
+
+    const { data: spielerDaten, error: spielerFehler } =
+        await supabaseClient
+        .from("spielerinnen")
+        .select("id, name")
+        .eq("rolle", "spielerin")
+        .order("name");
+
+    if (spielerFehler) {
+        console.error("Fehler bei Spielerinnen:", spielerFehler);
+        return;
+    }
+
+    const { data: anmeldungsDaten, error: anmeldungsFehler } =
+        await supabaseClient
+            .from("anmeldungen")
+            .select("spielerin_id, kommt, grund")
+            .eq("termin_id", terminId);
+
+    if (anmeldungsFehler) {
+        console.error("Fehler bei Anmeldungen:", anmeldungsFehler);
+        return;
+    }
+
+    spieler = spielerDaten.map(person => {
+        const anmeldung = anmeldungsDaten.find(
+            a => a.spielerin_id === person.id
+        );
+
+        return {
+            name: person.id === user.id
+                ? person.name + " (Du)"
+                : person.name,
+            kommt: anmeldung?.kommt ?? true,
+            grund: anmeldung?.grund ?? ""
+        };
+    });
+    if (aktuelleRolle !== "trainer") {
+        listeAktualisieren();
+    }
+}
+
+
+    let aktuellerTermin = null;
+
+    // Eigene Anmeldung pro Termin
+    const anmeldungen = {};
+
+
+async function termineLaden() {
+    const { data: { user }, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !user) {
+        console.error("Benutzer nicht angemeldet");
+        return;
+    }
+
+    const { data, error } = await supabaseClient
+        .from("termine")
+        .select("*")
+        .order("datum", { ascending: true });
+
+    if (error) {
+        console.error("Fehler beim Laden der Termine:", error);
+        return;
+    }
+
+    termine = data;
+
+    const { data: gespeicherteAnmeldungen, error: anmeldungError } =
+        await supabaseClient
+            .from("anmeldungen")
+            .select("termin_id, kommt, grund")
+            .eq("spielerin_id", user.id);
+
+    if (anmeldungError) {
+        console.error("Fehler beim Laden der Anmeldungen:", anmeldungError);
+        return;
+    }
+
+    Object.keys(anmeldungen).forEach(id => {
+        delete anmeldungen[id];
+    });
+
+    gespeicherteAnmeldungen.forEach(anmeldung => {
+        anmeldungen[anmeldung.termin_id] = {
+            kommt: anmeldung.kommt,
+            grund: anmeldung.grund ?? ""
+        };
+    });
+
+    termineAnzeigen();
+}
+
+
+    function termineAnzeigen() {
+        const liste = document.getElementById("terminListe");
+        liste.innerHTML = "";
+
+        termine.forEach(termin => {
+            const element = document.createElement("div");
+            element.className = "termin";
+
+            const status = anmeldungen[termin.id]?.kommt ?? true;
+
+            const titel = document.createElement("h3");
+            titel.textContent = termin.typ;
+
+            const datum = document.createElement("p");
+            datum.textContent =
+    new Date(termin.datum + "T12:00:00").toLocaleDateString("de-CH") +
+    " · " + termin.uhrzeit.slice(0, 5) + " Uhr";
+
+            const ort = document.createElement("p");
+            ort.textContent = termin.ort;
+
+            const anmeldung = document.createElement("p");
+            anmeldung.textContent = status
+                ? "✓ Angemeldet"
+                : "✗ Abgemeldet";
+
+            anmeldung.style.color = status ? "green" : "red";
+
+            element.append(titel, datum, ort, anmeldung);
+
+            element.onclick = () => terminOeffnen(termin.id);
+            liste.appendChild(element);
+        });
+    }
+
+
+async function anmeldungLaden(terminId) {
+    const { data: { user }, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !user) {
+        alert("Bitte melde dich erneut an.");
+        return;
+    }
+
+    const { data, error } = await supabaseClient
+        .from("anmeldungen")
+        .select("kommt, grund")
+        .eq("spielerin_id", user.id)
+        .eq("termin_id", terminId)
+        .maybeSingle();
+
+    if (error) {
+        console.error("Fehler beim Laden:", error);
+        alert("Deine Anmeldung konnte nicht geladen werden.");
+        return;
+    }
+
+    anmeldungen[terminId] = {
+        kommt: data?.kommt ?? true,
+        grund: data?.grund ?? ""
+    };
+
+    document.getElementById("grund").value =
+        anmeldungen[terminId].grund;
+
+    ansichtAktualisieren();
+}
+
+
+    async function terminOeffnen(id) {
+        aktuellerTermin = termine.find(t => t.id === id);
+
+        if (!anmeldungen[id]) {
+            anmeldungen[id] = {
+                kommt: true,
+                grund: ""
+            };
+        }
+
+        document.getElementById("terminUebersicht").style.display = "none";
+        document.getElementById("terminDetails").style.display = "block";
+
+        document.getElementById("terminTitel").textContent =
+            aktuellerTermin.typ;
+
+        document.getElementById("terminDatum").textContent =
+        new Date(aktuellerTermin.datum + "T12:00:00").toLocaleDateString("de-CH") +
+    " · " + aktuellerTermin.uhrzeit.slice(0, 5) + " Uhr";
+
+
+        document.getElementById("terminOrt").textContent =
+            aktuellerTermin.ort;
+
+        document.getElementById("grund").value =
+            anmeldungen[id].grund;
+
+        await anmeldungLaden(id);
+        await spielerLaden(id);
+    }
+
+    function ansichtAktualisieren() {
+        const anmeldung = anmeldungen[aktuellerTermin.id];
+        const button = document.getElementById("teilnahmeButton");
+        const status = document.getElementById("status");
+        const grundBereich = document.getElementById("grundBereich");
+
+        button.textContent = anmeldung.kommt
+            ? "Ich komme"
+            : "Ich komme nicht";
+
+        button.style.backgroundColor =
+            anmeldung.kommt ? "green" : "red";
+
+        status.textContent = anmeldung.kommt
+            ? "Du bist angemeldet"
+            : "Du bist abgemeldet";
+
+        status.style.color =
+            anmeldung.kommt ? "green" : "red";
+
+        grundBereich.style.display =
+            anmeldung.kommt ? "none" : "block";
+
+        listeAktualisieren();
+    }
+
+   
+async function teilnahmeAendern() {
+    const anmeldung = anmeldungen[aktuellerTermin.id];
+    const neuerStatus = !anmeldung.kommt;
+
+    const { data: { user }, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !user) {
+        alert("Bitte melde dich erneut an.");
+        return;
+    }
+
+    const { error } = await supabaseClient
+        .from("anmeldungen")
+        .upsert({
+            spielerin_id: user.id,
+            termin_id: aktuellerTermin.id,
+            kommt: neuerStatus
+        }, {
+            onConflict: "spielerin_id,termin_id"
+        });
+
+    if (error) {
+        console.error("Fehler beim Speichern:", error);
+        alert("Deine Anmeldung konnte nicht gespeichert werden.");
+        return;
+    }
+
+    anmeldung.kommt = neuerStatus;
+    await spielerLaden(aktuellerTermin.id);
+    ansichtAktualisieren();
+}
+
+
+    
+async function grundAendern() {
+    const terminId = aktuellerTermin.id;
+    const grund = document.getElementById("grund").value;
+
+    anmeldungen[terminId].grund = grund;
+
+    const eigeneSpielerin = spieler.find(
+    person => person.name.endsWith("(Du)")
+);
+
+if (eigeneSpielerin) {
+    eigeneSpielerin.grund = grund;
+}
+
+listeAktualisieren();
+
+    const { data: { user }, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !user) {
+        console.error("Nicht angemeldet");
+        return;
+    }
+
+    const { error } = await supabaseClient
+        .from("anmeldungen")
+        .update({ grund: grund })
+        .eq("spielerin_id", user.id)
+        .eq("termin_id", terminId);
+
+    if (error) {
+        console.error("Fehler beim Speichern des Grundes:", error);
+        alert("Der Abmeldegrund konnte nicht gespeichert werden.");
+    }
+}
+
+
+    function listeAktualisieren() {
+
+        const alleSpieler = spieler;
+
+        const dabeiListe = document.getElementById("dabeiListe");
+        const abgemeldetListe = document.getElementById("abgemeldetListe");
+
+        dabeiListe.innerHTML = "";
+        abgemeldetListe.innerHTML = "";
+
+        let anzahlDabei = 0;
+        let anzahlAbgemeldet = 0;
+
+        alleSpieler.forEach(person => {
+            const eintrag = document.createElement("div");
+            eintrag.className = "spieler";
+
+            const name = document.createElement("strong");
+            name.textContent = person.name;
+            eintrag.appendChild(name);
+
+            if (person.kommt) {
+                eintrag.classList.add("dabei");
+                dabeiListe.appendChild(eintrag);
+                anzahlDabei++;
+            } else {
+                eintrag.classList.add("abgemeldet");
+
+                if (person.grund) {
+                    const grundText = document.createElement("div");
+                    grundText.className = "grund";
+                    grundText.textContent =
+                        "Grund: " + person.grund;
+
+                    eintrag.appendChild(grundText);
+                }
+
+                abgemeldetListe.appendChild(eintrag);
+                anzahlAbgemeldet++;
+            }
+        });
+
+        document.getElementById("dabeiTitel").textContent =
+            "Dabei (" + anzahlDabei + ")";
+
+        document.getElementById("abgemeldetTitel").textContent =
+            "Abgemeldet (" + anzahlAbgemeldet + ")";
+    }
+
+    function zurueck() {
+        document.getElementById("terminDetails").style.display = "none";
+        document.getElementById("terminUebersicht").style.display = "block";
+
+        termineAnzeigen();
+    }
+
+async function ausloggen() {
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+        alert("Abmelden hat nicht funktioniert.");
+        return;
+    }
+
+    document.getElementById("appBereich").style.display = "none";
+    document.getElementById("loginBereich").style.display = "block";
+
+    document.getElementById("email").value = "";
+    document.getElementById("passwort").value = "";
+    document.getElementById("loginMeldung").textContent = "";
+}
+
+    
+
+let aktuelleRolle = null;
+
+
+async function trainerTeilnehmerLaden() {
+    const terminId =
+        document.getElementById("trainerTermin").value;
+
+    if (!terminId) return;
+
+    await spielerLaden(terminId);
+
+    const dabeiListe =
+        document.getElementById("trainerDabeiListe");
+
+    const abgemeldetListe =
+        document.getElementById("trainerAbgemeldetListe");
+
+    dabeiListe.innerHTML = "";
+    abgemeldetListe.innerHTML = "";
+
+    let dabei = 0;
+    let abgemeldet = 0;
+
+    spieler.forEach(person => {
+        const eintrag = document.createElement("div");
+
+        eintrag.className = "spieler";
+        eintrag.textContent = person.name;
+
+        if (person.kommt) {
+            eintrag.classList.add("dabei");
+            dabeiListe.appendChild(eintrag);
+            dabei++;
+        } else {
+            eintrag.classList.add("abgemeldet");
+
+            const grund = document.createElement("div");
+            grund.className = "grund";
+            grund.textContent = person.grund
+                ? "Grund: " + person.grund
+                : "Kein Grund angegeben";
+
+            eintrag.appendChild(grund);
+            abgemeldetListe.appendChild(eintrag);
+            abgemeldet++;
+        }
+    });
+
+    document.getElementById("trainerDabeiTitel").textContent =
+        "Dabei (" + dabei + ")";
+
+    document.getElementById("trainerAbgemeldetTitel").textContent =
+        "Abgemeldet (" + abgemeldet + ")";
+}
+
+
+async function trainerTermineLaden() {
+    const { data, error } = await supabaseClient
+        .from("termine")
+        .select("*")
+        .order("datum", { ascending: true })
+        .order("uhrzeit", { ascending: true });
+
+    if (error) {
+        console.error("Fehler beim Laden:", error);
+        return;
+    }
+
+    const auswahl = document.getElementById("trainerTermin");
+    auswahl.innerHTML = "";
+
+    data.forEach(termin => {
+        const option = document.createElement("option");
+
+        option.value = termin.id;
+
+        const datum = new Date(
+            termin.datum + "T12:00:00"
+        ).toLocaleDateString("de-CH");
+
+        option.textContent = termin.typ + " – " + datum;
+
+
+        auswahl.appendChild(option);
+    });
+
+    auswahl.onchange = trainerTeilnehmerLaden;
+
+    await trainerTeilnehmerLaden();
+}
+
+
+
+
+function startseiteAnzeigen() {
+    const istTrainer = aktuelleRolle === "trainer";
+
+    document.getElementById("trainerBereich").style.display =
+        istTrainer ? "block" : "none";
+
+    document.getElementById("terminUebersicht").style.display =
+        istTrainer ? "none" : "block";
+
+    document.getElementById("terminDetails").style.display =
+        "none";
+
+    if (istTrainer) {
+        trainerTermineLaden();
+    }
+}
+
+
+async function rolleLaden() {
+    const { data: { user }, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError || !user) {
+        aktuelleRolle = null;
+        return;
+    }
+
+    const { data, error } = await supabaseClient
+        .from("spielerinnen")
+        .select("rolle")
+        .eq("id", user.id)
+        .single();
+
+    if (error) {
+        aktuelleRolle = null;
+        console.error("Fehler beim Laden der Rolle:", error);
+        return;
+    }
+
+    aktuelleRolle = data.rolle;
+}
+
+
+async function anmelden() {
+    const email = document.getElementById("email").value.trim();
+    const passwort = document.getElementById("passwort").value;
+    const meldung = document.getElementById("loginMeldung");
+
+    meldung.textContent = "Anmeldung wird geprüft...";
+
+    const { error } =
+        await supabaseClient.auth.signInWithPassword({
+            email: email,
+            password: passwort
+        });
+
+    if (error) {
+        meldung.textContent =
+            "Anmeldung fehlgeschlagen. Bitte überprüfe deine Angaben.";
+        return;
+    }
+
+    meldung.textContent = "";
+    await rolleLaden();
+    await termineLaden();
+    startseiteAnzeigen();
+    document.getElementById("loginBereich").style.display = "none";
+    document.getElementById("appBereich").style.display = "block";
+}
+
+async function loginPruefen() {
+    const { data, error } =
+        await supabaseClient.auth.getUser();
+
+    if (!error && data.user) {
+        await rolleLaden();
+        await termineLaden();
+        startseiteAnzeigen();
+        document.getElementById("loginBereich").style.display = "none";
+        document.getElementById("appBereich").style.display = "block";
+    } else {
+        document.getElementById("loginBereich").style.display = "block";
+        document.getElementById("appBereich").style.display = "none";
+    }
+}
+
+loginPruefen();
+
+    
+    
+
+
+
+</script>
+
+</body>
+</html>
